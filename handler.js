@@ -1471,7 +1471,7 @@ async function generateVoice(text, config, timeoutMs = 45_000) {
                             text,
                             annotations: [{
                                 type: 'speech_metadata',
-                                style: 'Speak in French with a light Gabonese French accent. Young feminine voice, warm and conversational, natural pacing, clear pronunciation, lively but not theatrical, with human-like intonation and pauses.',
+                                style: 'Speak French with a light Gabonese accent in a soft, gentle feminine voice. Sound calm, kind, warm, and close, with relaxed conversational pacing, naturally varied pitch and rhythm, connected phrasing, and small natural pauses. Keep the delivery tender and clear; avoid a flat, metallic, over-enunciated, or announcer-like sound.',
                             }],
                         }],
                     }],
