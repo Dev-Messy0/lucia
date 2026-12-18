@@ -11,6 +11,12 @@ const DB_PATH = path.resolve(__dirname, '../data/groupSetting.json');
 const userActivity = new Map();
 const lastLinkWarnings = new Map();
 
+function isSisterAccount(config, jid) {
+    const sisterNumber = String(config?.SISTER_NUMBER || '').replace(/\D/g, '');
+    const number = String(jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+    return Boolean(sisterNumber && number === sisterNumber);
+}
+
 function loadGroupSettings() {
     try {
         if (fs.existsSync(DB_PATH)) {
@@ -84,6 +90,7 @@ async function setupAntiLinkHandler(dvmsy, config = {}) {
 
             const ownerNums = [config?.OWNER_NUMBER].filter(Boolean);
             const senderJidRaw = m.key.participant || m.key.remoteJid;
+            if ([m.key.participant, m.key.participantAlt].some(jid => isSisterAccount(config, jid))) return;
             const senderNumber = senderJidRaw?.split('@')[0] || "";
             const isOwner = ownerNums.includes(senderNumber) || m.key.fromMe;
 
@@ -154,6 +161,10 @@ async function setupWelcomeGoodbyeHandler(dvmsy, config = {}) {
                         : participant?.id || participant?.jid || '';
 
                     if (!participantJid) continue;
+
+                    const sisterNumber = String(config.SISTER_NUMBER || '').replace(/\D/g, '');
+                    const participantNumber = participantJid.split('@')[0].split(':')[0].replace(/\D/g, '');
+                    if (sisterNumber && participantNumber === sisterNumber) continue;
 
                     const normalizeJid = value => String(value || '').replace(/:\d+(?=@)/, '');
                     const celiaJids = [dvmsy.user?.id, dvmsy.user?.lid, dvmsy.user?.phoneNumber]
@@ -257,6 +268,7 @@ async function setupAntiSpamHandler(dvmsy, config = {}) {
             // ===== TA LOGIQUE DE RECONNAISSANCE =====
             const ownerNums = [config?.OWNER_NUMBER].filter(Boolean);
             const senderJidRaw = m.key.participant || m.key.remoteJid;
+            if ([m.key.participant, m.key.participantAlt].some(jid => isSisterAccount(config, jid))) return;
             const senderNumber = senderJidRaw?.split('@')[0] || "";
             const isOwner = ownerNums.includes(senderNumber) || m.key.fromMe;
 

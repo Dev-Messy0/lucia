@@ -362,6 +362,10 @@ function normalizeJid(jid = '') {
     return value && !value.includes('@') ? `${value}@s.whatsapp.net` : value;
 }
 
+function jidPhoneNumber(jid = '') {
+    return String(jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+}
+
 function normalizeEchoText(value) {
     return String(value || '').toLocaleLowerCase('fr').normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -511,10 +515,12 @@ async function maybeReactToMessage(celia, chatId, message, text, senderKey, conf
     }
 }
 
-async function waitForTypingDuration(text, startedAt) {
-    const targetMs = Math.min(8_000, Math.max(3_000, String(text || '').length * 35));
-    const remainingMs = targetMs - (Date.now() - startedAt);
-    if (remainingMs > 0) await new Promise(resolve => setTimeout(resolve, remainingMs));
+async function waitForTypingDuration(text, config = {}) {
+    const minMs = Math.max(0, Number(config.TYPING_DELAY_MIN_MS) || 3000);
+    const maxMs = Math.max(minMs, Number(config.TYPING_DELAY_MAX_MS) || 8000);
+    const perCharMs = Math.max(0, Number(config.TYPING_DELAY_PER_CHAR_MS) || 35);
+    const delayMs = Math.min(maxMs, Math.max(minMs, String(text || '').length * perCharMs));
+    await new Promise(resolve => setTimeout(resolve, delayMs));
 }
 
 function getWavDurationMs(audio) {
@@ -2143,7 +2149,6 @@ export default function setupCeliaAIHandler(celia, config) {
                             const history = await loadConversationHistory(historyKey);
                             const explicitAudioRequest = isExplicitAudioReplyRequest(text);
                             const wantsAudio = explicitAudioRequest || Math.random() < (config.AUDIO_REPLY_CHANCE ?? 0.32);
-                            const typingStartedAt = Date.now();
                             await celia.sendPresenceUpdate('composing', chatId);
                             const dmPrompt = `${prompt}\n\nCONVERSATION PRIVÉE APRÈS INSCRIPTION\nCette personne s’est inscrite explicitement aux échanges privés. Tu peux répondre normalement à ses DM. Ne lui demande pas une autorisation supplémentaire, ne la menace pas de blocage et ne prétends pas que les DM sont interdits. Garde ta personnalité habituelle.${relationship.context ? `\n\nREPÈRE DE RELATION : ${relationship.context}` : ''}`;
                             const dmMessageText = `${text}${await ownMessageReference(message, text, history, celia)}`;
@@ -2168,13 +2173,11 @@ export default function setupCeliaAIHandler(celia, config) {
                             const sendAsAudio = explicitAudioRequest || (reply.length >= 18 && wantsAudio);
                             let audio = null;
                             if (sendAsAudio) {
-                                const recordingStartedAt = Date.now();
                                 await celia.sendPresenceUpdate('recording', chatId);
                                 try { audio = await generateVoice(reply, config, 45_000); }
                                 catch (error) { console.error('[Célia TTS DM] Synthèse impossible; envoi du texte:', error.message); }
                                 if (audio) {
-                                    const remainingMs = getWavDurationMs(audio) - (Date.now() - recordingStartedAt);
-                                    if (remainingMs > 0) await new Promise(resolve => setTimeout(resolve, remainingMs));
+                                    await new Promise(resolve => setTimeout(resolve, getWavDurationMs(audio)));
                                 } else {
                                     await celia.sendPresenceUpdate('composing', chatId);
                                 }
@@ -2191,7 +2194,7 @@ export default function setupCeliaAIHandler(celia, config) {
                                     : { audio, mimetype: 'audio/wav', ptt: false }, { quoted: message });
                             } else {
                                 await celia.sendPresenceUpdate('composing', chatId);
-                                await waitForTypingDuration(reply, typingStartedAt);
+                                await waitForTypingDuration(reply, config);
                                 sentReply = await celia.sendMessage(chatId, { text: reply }, { quoted: message });
                                 reply = await editIfObviousWritingSlip(celia, chatId, sentReply, reply);
                             }
@@ -2266,6 +2269,18 @@ export default function setupCeliaAIHandler(celia, config) {
             if (!botJids.size) continue;
 
             const senderJid = normalizeJid(messageInfo.sender || message.key.participantAlt || message.key.participant || '');
+            const sisterNumber = String(config.SISTER_NUMBER || '').replace(/\D/g, '');
+            const senderAliases = [
+                senderJid,
+                message.key.participant,
+                message.key.participantAlt,
+                message.key.remoteJidAlt,
+                messageInfo.sender,
+            ].filter(Boolean);
+            if (sisterNumber && senderAliases.some(jid => jidPhoneNumber(jid) === sisterNumber)) {
+                diagnostics.groupIgnored += 1;
+                continue;
+            }
             const ownerInGroup = checkIsOwner(senderJid, senderJid.split('@')[0], message, celia);
             // Une description produite par la vision ne doit jamais être prise
             // pour une mention de Célia. Seuls les mots réellement envoyés,
@@ -2403,7 +2418,6 @@ export default function setupCeliaAIHandler(celia, config) {
                 await saveConversationHistory(groupId, [...history, userTurn].slice(-MAX_HISTORY));
                 if (groupMemoryMediaType) scheduleMediaMemoryRedaction(groupId, messageId, speaker, groupMemoryMediaType);
                 const wantsAudio = explicitAudioRequest || Math.random() < (config.AUDIO_REPLY_CHANCE ?? 0.32);
-                const typingStartedAt = Date.now();
                 await celia.sendPresenceUpdate('composing', groupId);
                 const generatedAnswer = await generateReplyWhenAvailable(prompt, history, speaker, messageForModel, config, isCurrent);
                 const candidateAnswer = avoidInsultInReply(generatedAnswer, relationship.avoidInsults);
@@ -2419,13 +2433,11 @@ export default function setupCeliaAIHandler(celia, config) {
                 const sendAsAudio = explicitAudioRequest || (trimmedAnswer.length >= 18 && wantsAudio);
                 let audio = null;
                 if (sendAsAudio) {
-                    const recordingStartedAt = Date.now();
                     await celia.sendPresenceUpdate('recording', groupId);
                     try { audio = await generateVoice(trimmedAnswer, config, 45_000); }
                     catch (error) { console.error('[Célia TTS groupe] Synthèse impossible; envoi du texte:', error.message); }
                     if (audio) {
-                        const remainingMs = getWavDurationMs(audio) - (Date.now() - recordingStartedAt);
-                        if (remainingMs > 0) await new Promise(resolve => setTimeout(resolve, remainingMs));
+                        await new Promise(resolve => setTimeout(resolve, getWavDurationMs(audio)));
                     } else {
                         await celia.sendPresenceUpdate('composing', groupId);
                     }
@@ -2442,7 +2454,7 @@ export default function setupCeliaAIHandler(celia, config) {
                         : { audio, mimetype: 'audio/wav', ptt: false }, { quoted: message });
                 } else {
                     await celia.sendPresenceUpdate('composing', groupId);
-                    await waitForTypingDuration(trimmedAnswer, typingStartedAt);
+                    await waitForTypingDuration(trimmedAnswer, config);
                     const sentReply = await celia.sendMessage(groupId, { text: trimmedAnswer }, { quoted: message });
                     finalAnswer = await editIfObviousWritingSlip(celia, groupId, sentReply, trimmedAnswer);
                 }
