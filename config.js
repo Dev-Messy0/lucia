@@ -16,7 +16,17 @@ const config = {
     "AQ.Ab8RN6IRb8JX6YhfSK4O5wIMDoiXhYf1NTE92T5Bw5oR-NSryQ",
     "AQ.Ab8RN6LPwLsoEL92lyhYIW-dyFhBcJzkBze-rlxT2LGQ5myoBw",
     "AQ.Ab8RN6JMMfA6VHYOdi8rpcaQ8r5i5Si1TRzkLLwO0uJxydhg7Q",
-    "AQ.Ab8RN6IxQke0ynb6-yxehbJGVD75AqoXRvnnqkwCLTElp-nnDA"
+    "AQ.Ab8RN6IxQke0ynb6-yxehbJGVD75AqoXRvnnqkwCLTElp-nnDA",
+    "AQ.Ab8RN6Ik1bX3Z3KaH0Ui5z-_mp0Yq4egUwvn8atGRZG4FcSTjg",
+    "AQ.Ab8RN6IN3UwQyslrNzUrEXRJyrL4Px0R-OOfTZAu6XT-pEmOLA",
+    "AQ.Ab8RN6Kad0y34u4fzI_3JaDTAJUv2XATcZSp3SEu3ZgpMykfKQ",
+    "AQ.Ab8RN6KRbeTRS5UHlONWXFZWL6GY-zRh9CVOrdVFR0SDg5FJIA",
+    "AQ.Ab8RN6I-59JhVcaj8zg3-RkVJZphbdTnNBLMeDBCyoLQwBrwCg",
+    "AQ.Ab8RN6Igh0_wGzJnf2ZGIWWURK7dl3laTK9bLdcXO6XG-OY1hQ",
+    "AQ.Ab8RN6LnHD_9jua4BD5buZZHtLZ9-ChA5Fisc_azOmvFc6ulNg",
+    "AQ.Ab8RN6IcRMZ9tiVtoKg2sZYHUE3l_dmHJ8BswAP71HMXxdu8hA",
+    "AQ.Ab8RN6KSFG_ZZEXs-KDaLeMvKo6qY6XMSjwvvH0-W0t1rp5QXA",
+    "AQ.Ab8RN6LFqjNDnGaBxrEHZs33rXvIsrdIwqLjn0lqqS9-r0Pj5g",
   ],
   // Les quatre premières clés servent aux réponses; les suivantes sont
   // réservées à l'analyse. La dernière clé disponible sert à la voix.
