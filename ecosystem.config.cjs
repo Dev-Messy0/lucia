@@ -5,9 +5,9 @@ const gid = Number(execFileSync('id', ['-g', 'mobile-store'], { encoding: 'utf8'
 
 module.exports = {
   apps: [{
-    name: 'celia',
+    name: 'lucia',
     script: './index.js',
-    cwd: '/opt/celia',
+    cwd: '/opt/lucia',
     interpreter: '/usr/bin/node',
     instances: 1,
     exec_mode: 'fork',
@@ -19,8 +19,8 @@ module.exports = {
     env: {
       NODE_ENV: 'production',
       HOST: '127.0.0.1',
-      PORT: '3777',
-      HOME: '/opt/celia'
+      PORT: '3778',
+      HOME: '/opt/lucia'
     }
   }]
 };

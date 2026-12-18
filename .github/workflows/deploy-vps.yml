@@ -1,4 +1,4 @@
-name: Deploy Célia to VPS
+name: Deploy Lucia to VPS
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: celia-vps-deploy
+  group: lucia-vps-deploy
   cancel-in-progress: false
 
 jobs:
@@ -36,7 +36,7 @@ jobs:
             exit 1
           }
 
-      - name: Prepare isolated Célia service
+      - name: Prepare isolated Lucia service
         run: |
           sshpass -e ssh -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" <<'REMOTE'
           set -Eeuo pipefail
@@ -63,12 +63,12 @@ jobs:
             useradd --system --home-dir /opt/mobile-store --create-home --shell /usr/sbin/nologin mobile-store
           fi
           if command -v ufw >/dev/null 2>&1 && ufw status | grep -q 'Status: active'; then
-            ufw allow 3777/tcp >/dev/null
+            ufw allow 3778/tcp >/dev/null
           fi
-          install -d -o mobile-store -g mobile-store /opt/celia/accounts /opt/celia/data
+          install -d -o mobile-store -g mobile-store /opt/lucia/accounts /opt/lucia/data
           REMOTE
 
-      - name: Sync Célia files, preserving WhatsApp sessions
+      - name: Sync Lucia files, preserving WhatsApp sessions
         run: |
           sshpass -e rsync -az --delete \
             --exclude='/accounts/' \
@@ -80,31 +80,31 @@ jobs:
             --exclude='/.env.*' \
             --exclude='*.log' \
             -e 'ssh -o StrictHostKeyChecking=no' \
-            ./ "$VPS_USER@$VPS_HOST:/opt/celia/"
+            ./ "$VPS_USER@$VPS_HOST:/opt/lucia/"
 
-      - name: Install dependencies and restart Célia
+      - name: Install dependencies and restart Lucia
         run: |
           sshpass -e ssh -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" <<'REMOTE'
           set -Eeuo pipefail
 
-          chown -R mobile-store:mobile-store /opt/celia
+          chown -R mobile-store:mobile-store /opt/lucia
           runuser -u mobile-store -- env \
-            HOME=/opt/celia \
+            HOME=/opt/lucia \
             PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-            npm --prefix /opt/celia ci --omit=dev --no-audit --no-fund
+            npm --prefix /opt/lucia ci --omit=dev --no-audit --no-fund
 
           if ! systemctl is-enabled --quiet pm2-root.service; then
             pm2 startup systemd
           fi
-          pm2 startOrReload /opt/celia/ecosystem.config.cjs --update-env
+          pm2 startOrReload /opt/lucia/ecosystem.config.cjs --update-env
           pm2 save
           systemctl enable pm2-root.service
           systemctl start pm2-root.service || systemctl restart pm2-root.service
 
           for attempt in $(seq 1 20); do
-            if curl --fail --silent http://127.0.0.1:3777/health >/dev/null; then break; fi
+            if curl --fail --silent http://127.0.0.1:3778/health >/dev/null; then break; fi
             sleep 2
           done
-          curl --fail --silent --show-error http://127.0.0.1:3777/health
+          curl --fail --silent --show-error http://127.0.0.1:3778/health
           pm2 status
           REMOTE

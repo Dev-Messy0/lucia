@@ -1,10 +1,10 @@
 const config = {
-  BOT_NAME: "Célia",
+  BOT_NAME: "Lucia",
   OWNER_NUMBER: "24166230950",
   OWNERS: ["24166230950@s.whatsapp.net"],
   WA_CHANELL: "",
   HOST: "0.0.0.0",
-  PORT: 3777,
+  PORT: 3778,
   ADMIN_PASSWORD_SHA256: "673047c52addd64a8c68182504c348c552571c1ce9f552e82ab6ec32f40cf424",
   GEMINI_API_KEYS: [
     "AIzaSyCUT_16OIwK7_i1HB1qm9pyZfgqKg5QXhU",
@@ -57,7 +57,7 @@ const config = {
   TIME_ZONE: "Africa/Libreville",
   GEMINI_SEARCH_CURRENT_EVENTS: true,
   CELIA_VIDEO_PATH: "media/celia-video.mp4",
-  CELIA_DISPLAY_NAME: "Célia",
+  CELIA_DISPLAY_NAME: "Lucia",
   CELIA_AGE: 18,
   GROUP_REACTION_CHANCE: 0.34,
   GROUP_REACTION_COOLDOWN_MS: 15000,

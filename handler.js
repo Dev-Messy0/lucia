@@ -427,7 +427,7 @@ function isTriggered(message, text, botJids) {
     const mentionsBot = (context.mentionedJid || []).some(matchesBot);
     const repliedToBot = [context.participant, context.participantAlt].filter(Boolean).some(matchesBot);
     const normalizedText = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const nameCalled = /(?:^|[^\p{L}\p{N}_])@?celia(?:$|[^\p{L}\p{N}_])/iu.test(normalizedText);
+    const nameCalled = /(?:^|[^\p{L}\p{N}_])@?(?:lucia|celia)(?:$|[^\p{L}\p{N}_])/iu.test(normalizedText);
     return mentionsBot || repliedToBot || nameCalled;
 }
 
