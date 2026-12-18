@@ -1722,6 +1722,9 @@ export default function setupCeliaAIHandler(celia, config) {
             const chatId = message.key?.remoteJid;
             const messageId = message.key?.id;
             if (!chatId || !messageId) continue;
+            // WhatsApp delivers emoji reactions as separate reactionMessage events.
+            // Ignore them before DM/group automation so a reaction can never trigger a reply.
+            if (unwrapMessage(message.message).reactionMessage) continue;
             if (message.key.fromMe) {
                 if (consumeOutboundEcho(celia, message)) continue;
                 const selfChatOwner = checkIsOwner(chatId, chatId.split('@')[0], message, celia);
