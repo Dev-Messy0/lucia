@@ -424,15 +424,33 @@ function getContext(message) {
     };
 }
 
-function isTriggered(message, text, botJids) {
+function isTriggered(message, text, botJids, botName = '') {
     const context = getContext(message);
     const botIds = botJids instanceof Set ? botJids : new Set([normalizeJid(botJids || '')]);
     const matchesBot = jid => botIds.has(normalizeJid(jid));
     const mentionsBot = (context.mentionedJid || []).some(matchesBot);
     const repliedToBot = [context.participant, context.participantAlt].filter(Boolean).some(matchesBot);
     const normalizedText = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const nameCalled = /(?:^|[^\p{L}\p{N}_])@?(?:lucia|celia)(?:$|[^\p{L}\p{N}_])/iu.test(normalizedText);
+    const normalizedBotName = String(botName || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const escapedBotName = normalizedBotName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const nameCalled = Boolean(escapedBotName)
+        && new RegExp(`(?:^|[^\\p{L}\\p{N}_])@?${escapedBotName}(?:$|[^\\p{L}\\p{N}_])`, 'iu').test(normalizedText);
     return mentionsBot || repliedToBot || nameCalled;
+}
+
+function isSisterMentioned(message, text, config) {
+    const sisterNumber = String(config.SISTER_NUMBER || '').replace(/\D/g, '');
+    const sisterName = String(config.SISTER_NAME || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const escapedSisterName = sisterName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const context = getContext(message);
+    const mentionsSisterJid = Boolean(sisterNumber)
+        && (context.mentionedJid || []).some(jid => jidPhoneNumber(jid) === sisterNumber);
+    const normalizedText = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const mentionsSisterByName = Boolean(escapedSisterName)
+        && new RegExp(`(?:^|[^\\p{L}\\p{N}_])@${escapedSisterName}(?:$|[^\\p{L}\\p{N}_])`, 'iu').test(normalizedText);
+    const mentionsSisterByNumber = Boolean(sisterNumber)
+        && new RegExp(`(?:^|[^\\p{L}\\p{N}_])@${sisterNumber}(?:$|[^\\p{L}\\p{N}_])`, 'u').test(String(text || ''));
+    return mentionsSisterJid || mentionsSisterByName || mentionsSisterByNumber;
 }
 
 function isExplicitAudioReplyRequest(text) {
@@ -1865,7 +1883,8 @@ export default function setupCeliaAIHandler(celia, config) {
                 const groupBotJids = getBotJids(celia);
                 // Un message directement adressé à Célia reçoit sa réponse
                 // habituelle; la réaction automatique reste pour les autres.
-                if (!isTriggered(message, text, groupBotJids)) {
+                if (!isTriggered(message, text, groupBotJids, config.BOT_NAME)
+                    && !isSisterMentioned(message, text, config)) {
                     reactedToMessage = await maybeReactToMessage(celia, chatId, message, text, senderKey, config);
                 }
             }
@@ -2285,7 +2304,8 @@ export default function setupCeliaAIHandler(celia, config) {
             // Une description produite par la vision ne doit jamais être prise
             // pour une mention de Célia. Seuls les mots réellement envoyés,
             // une mention WhatsApp ou une réponse à son message la déclenchent.
-            const triggered = ownerInGroup || isTriggered(message, explicitMediaRequestText, botJids);
+            const triggered = isTriggered(message, explicitMediaRequestText, botJids, config.BOT_NAME)
+                || (ownerInGroup && !isSisterMentioned(message, explicitMediaRequestText, config));
             if (triggered && isImageCreationRequest(text)) {
                 try {
                     await handleImageCreationRequest(celia, groupId, message, text, config);
